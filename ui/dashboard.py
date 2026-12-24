@@ -78,7 +78,8 @@ def post_audit(query: str, invoice_id: str | None = None) -> dict:
         json={"query": query, "invoice_id": invoice_id},
         timeout=90,
     )
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(f"API {resp.status_code}: {resp.text}")
     return resp.json()
 
 

@@ -1,73 +1,155 @@
-# BuildControl AI
+# BuildControl AI — Construction Contract & Invoice Audit Engine
 
-Multi-agent **Construction Project Controls, Contract RAG & Audit Intelligence Platform** built with **LangGraph**, **FastAPI**, **ChromaDB + BM25 Hybrid Search**, **SQLite**, and **Streamlit + Plotly**.
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
+[![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-orange.svg)](https://langchain-ai.github.io/langgraph/)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 
-BuildControl AI separates deterministic project controls arithmetic from LLM reasoning so financial exposure (`AED at risk`) and Earned Value KPIs (`SPI`, `CPI`) are calculated exclusively in SQL/Python, while contract compliance and audit narratives are strictly grounded in retrieved FIDIC and MEP specification clauses and verified by a red-team loop.
+**BuildControl AI** is a hybrid deterministic + multi-agent AI system for **construction project controls, FIDIC contract compliance, and automated contractor invoice auditing**. 
+
+Instead of asking an LLM to do arithmetic or guess contract rules, BuildControl AI separates **deterministic financial/EVM math (SQLite)** from **two-stage legal retrieval (BM25 + Dense RRF → Cross-Encoder Reranking)**, orchestrated through a self-verifying **LangGraph** workflow with structured Pydantic outputs, 3-layer caching, and multi-provider LLM failover.
 
 ---
 
-## Architecture Overview
+## System Architecture
 
 ```mermaid
-flowchart LR
-    UI["Streamlit Dashboard (ui/dashboard.py)"] -->|"HTTP + @st.cache_data (15s)"| API["FastAPI Server (app/api.py)"]
-    API -->|"SHA-256 Cache Hit"| Cache["SQLite response_cache"]
-    API -->|"Cache Miss"| Sup["Supervisor Node"]
-    Sup -->|"Invoice ID or 'both'"| Ctrl["Controls Agent (SQLite + Pandas)"]
-    Sup -->|"Contract / Policy Q&A"| Rag["Contract Agent (Hybrid RAG + lru_cache)"]
-    Ctrl -->|"Route == 'controls_agent'"| Aud["Auditor Node (Structured AuditVerdict)"]
-    Ctrl -->|"Route == 'both' + Flag Queries"| Rag
-    Rag --> Aud
-    Aud --> Ver["Red-Team Verifier Node"]
-    Ver -->|"Unfounded + retry_count <= 1"| Rag
-    Ver -->|"Grounded or max 1 retry"| API
+flowchart TD
+    UI["Streamlit Dashboard (ui/dashboard.py)"] -->|"POST /api/audit"| API["FastAPI Backend (app/api.py)"]
+    UI -->|"POST /api/upload-contract"| ING["SHA-256 Incremental Ingest (app/ingest.py)"]
+
+    API --> CACHE{"Layer 2: SQLite State-Hashed Verdict Cache"}
+    CACHE -->|"Hit (0 tokens)"| UI
+    CACHE -->|"Miss"| SUP["Supervisor Node (Intent & Routing)"]
+
+    SUP -->|"Invoice / Compliance (both) or KPIs"| CTRL_NODE["Controls Agent Node"]
+    SUP -->|"Policy / Clause Q&A"| RAG_NODE["Contract Agent Node"]
+
+    CTRL_NODE --> SQL[("SQLite Project Controls (Deterministic EVM & Billing Checks)")]
+    CTRL_NODE -->|"route == both (Per-Flag Queries)"| RAG_NODE
+    CTRL_NODE -->|"route == controls_agent"| AUD["Auditor Node (Pydantic AuditVerdict)"]
+
+    RAG_NODE --> RRF["Stage 1: ChromaDB Dense + BM25 (RRF k=60)"]
+    RRF --> CE["Stage 2: BAAI/bge-reranker-base (Top-12 to Top-6)"]
+
+    CE --> AUD
+    AUD --> VER["Verifier Node (Citation & Grounding Check)"]
+    VER -->|"Missing Clause (max 1 retry)"| RAG_NODE
+    VER -->|"Grounded or max retries"| OUT["Persist Trace & Cache -> Response"]
+    OUT --> UI
 ```
 
-### Core Engines & Modules
+### Request, Caching & Two-Stage Retrieval Flow
 
-1. **Numbers Brain ([app/controls_engine.py](app/controls_engine.py))**
-   - Computes Earned Value Management metrics (`PV`, `EV`, `AC`, `SPI`, `CPI`, `schedule_variance_aed`, `cost_variance_aed`), cumulative S-curve series, billed-vs-verified site progress, and audit exposure summaries directly from SQLite (`schedule_tasks`, `invoices`, `audit_traces`).
-   - Runs five deterministic invoice checks in `audit_invoice_numbers()` with zero LLM arithmetic:
-     | Check | Severity | Deterministic Rule |
-     | :--- | :--- | :--- |
-     | `OVERBILLING_VARIANCE` | `HIGH` | `claimed_pct - actual_pct > 5.0` |
-     | `DUPLICATE_INVOICE` | `HIGH` | Same `contractor`, `task_id`, `claimed_amount_aed` with `invoice_date <=` and `invoice_id <` current invoice |
-     | `MISSING_QA_SIGNOFF` | `MEDIUM` | `claimed_pct > 70.0` while `qa_signed_off == 0` |
-     | `UNAPPROVED_VARIATION` | `HIGH` | `variation_amount_aed > 0` while `variation_approved == 0` |
-     | `TIME_BARRED_EOT_CLAIM` | `HIGH` | `eot_days_claimed > 0` while `notice_delay_days > 28` |
-   - Caps total `calculated_aed_at_risk` at `claimed_amount_aed + variation_amount_aed`.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as Streamlit UI
+    participant API as FastAPI + Cache
+    participant Graph as LangGraph Agents
+    participant SQL as SQLite Controls
+    participant RAG as Hybrid RAG + Reranker
+    participant LLM as Groq / Gemini Failover
 
-2. **Rules Brain ([app/rag_engine.py](app/rag_engine.py))**
-   - `HybridRAGEngine` combines ChromaDB cosine semantic search (`alpha=0.75`, HNSW candidate pool capped at `min(len(ids), 50)`) with normalized `BM25Okapi` lexical scoring (`1 - alpha = 0.25`) over regex-tokenized text (`[a-z0-9.\-]+`), returning `top_k=6` by default.
-   - Uses an instance-scoped `functools.lru_cache(maxsize=128)` keyed on whitespace/case-normalized `(query, top_k, alpha)` returning fresh `list` copies of cached `tuple` results. Calling `reset_rag()` discards the cached engine instance whenever new contracts are uploaded.
+    User->>UI: Submit invoice audit or contract query
+    UI->>API: POST /api/audit
+    API->>SQL: Hash query + SQL state + corpus_version
+    alt Layer 2 Cache Hit
+        API-->>UI: Cached AuditVerdict (0 LLM tokens)
+    else Layer 2 Cache Miss
+        API->>Graph: Invoke StateGraph (recursion_limit=12)
+        Graph->>LLM: Supervisor RouteDecision (unless INV-ID regex match)
+        opt Route includes Controls
+            Graph->>SQL: Deterministic EVM + 5 billing checks
+            SQL-->>Graph: Verified KPIs, SQL flags & AED at risk
+        end
+        opt Route includes Contract RAG
+            Graph->>RAG: Primary + per-flag queries (Layer 3 lru_cache)
+            RAG-->>Graph: Top-6 clauses via RRF (k=60) + bge-reranker-base
+        end
+        Graph->>LLM: Auditor drafts AuditVerdict (AED enforced from SQL)
+        Graph->>LLM: Verifier checks citation grounding
+        opt Missing clause and retry_count <= 1
+            Graph->>RAG: Targeted re-retrieval with missing_info
+            Graph->>LLM: Re-draft & re-verify AuditVerdict
+        end
+        Graph-->>API: Final AuditVerdict + execution trace
+        API->>SQL: Log audit_traces & save response_cache
+        API-->>UI: JSON AuditVerdict + trace
+    end
+    UI-->>User: Render verdict badge, flags, citations & charts
+```
 
-3. **Auditor Brain ([app/graph/](app/graph/))**
-   - 5-node LangGraph `StateGraph` (`recursion_limit=12`) defined in [workflow.py](app/graph/workflow.py), [state.py](app/graph/state.py), [prompts.py](app/graph/prompts.py), and [nodes.py](app/graph/nodes.py):
-     - **Supervisor (`supervisor_node`)**: Regex-detects `INV-\d+` to force `"both"` routes; otherwise invokes structured `RouteDecision` (`contract_agent`, `controls_agent`, or `both`).
-     - **Controls Agent (`controls_agent_node`)**: Executes deterministic SQL invoice audits or fetches live portfolio KPIs and billing gaps.
-     - **Contract Agent (`contract_agent_node`)**: Runs a primary query (`top_k=6`) plus targeted per-flag queries (`top_k=2` via `FLAG_QUERY_MAP` with generic domain phrasing and zero threshold leakage) when SQL controls flags are present, deduplicating citations by `clause_id`.
-     - **Auditor (`auditor_node`)**: Produces a structured `AuditVerdict` (`APPROVE`, `HOLD`, `ESCALATE`, `INFO`) and hard-enforces SQL-computed `invoice_id` and `aed_at_risk` so the LLM cannot alter numeric exposure.
-     - **Red-Team Verifier (`verifier_node`)**: Checks grounding (`VerifierResult`); if critical contract clauses are missing, triggers up to 1 retry back to `contract_agent` with targeted `missing_info` keywords.
-   - **LLM Failover ([app/config.py](app/config.py))**: Chains Pydantic structured output across `ChatGroq` (`openai/gpt-oss-120b` -> `openai/gpt-oss-20b`) and `ChatGoogleGenerativeAI` (`gemini-3.8-flash`), or Gemini first when `LLM_PROVIDER=gemini`.
+### Core Engineering Highlights
 
-4. **Incremental Ingestion ([app/ingest.py](app/ingest.py))**
-   - Extracts `.pdf` (page-by-page via `pypdf`) and `.txt` documents from `data/raw/contracts/`, splits along clause/spec headings (`CLAUSE`, `SUB-CLAUSE`, `SECTION`, `ARTICLE`, `SPEC-*`), and chunks with 900-character size and 150-character overlap.
-   - Tracks file SHA-256 digests in SQLite (`ingested_files`) so unchanged files are skipped, deleted files are pruned, and only new or modified files are re-embedded into ChromaDB (`construction_contracts`).
-   - Validates `data/raw/schedules.csv` (`ScheduleTask`) and `data/raw/invoices.csv` (`InvoiceRecord`) with Pydantic ([app/schemas.py](app/schemas.py)) before loading SQLite (`data/storage/buildcontrol.db`).
+1. **Zero-LLM-Math Financial Controls:** Overbilling variance (`>5%` above verified site progress), duplicate invoice detection, QA/QC sign-off gates (`>70%` completion), unapproved variations, and EVM metrics (`CPI`, `SPI`, `AED at risk`) are computed deterministically in SQLite before the LLM ever drafts a verdict.
+2. **Two-Stage Retrieval ("Retrieve Wide, Rerank Narrow"):**
+   - **Stage 1:** Parallel dense retrieval (`ChromaDB` ONNX `all-MiniLM-L6-v2`) + sparse lexical retrieval (`BM25Okapi` with zero-overlap filtering so non-matching chunks don't pollute ranks), fused via **Reciprocal Rank Fusion (`k=60`)**.
+   - **Stage 2:** Local **Cross-Encoder reranking (`BAAI/bge-reranker-base`)** with Sigmoid score normalization (`[0, 1]`) over the top 12 candidates, returning the top 6 clauses. Toggleable via `ENABLE_RERANKER=true/false` for low-RAM deployments.
+3. **Self-Verifying LangGraph Pipeline:** A dedicated `verifier_node` audits the drafted `AuditVerdict` against retrieved excerpts and can trigger a targeted re-retrieval loop if a required clause is missing.
+4. **3-Layer Zero-Dependency Caching:**
+   - **Layer 1 (Ingestion):** SHA-256 file hashing in SQLite (`ingested_files`) skips unchanged contracts on restart (`0 embedded, N skipped`).
+   - **Layer 2 (Verdict Cache):** SQLite `response_cache` keyed by `(query, invoice_id, corpus_state_hash)`—returns repeat audits in `<20 ms` with `0` LLM tokens and **auto-invalidates** whenever a new PDF is uploaded or SQLite data changes.
+   - **Layer 3 (Micro-Cache):** In-memory `lru_cache(maxsize=128)` on `HybridRAGEngine.search()` + module-level singleton for `CrossEncoder` weights so PDF uploads never reload PyTorch models.
+5. **Multi-Provider Structured-Output Failover:** Automatic fallback chain across Groq (`openai/gpt-oss-120b` → `openai/gpt-oss-20b` → `qwen/qwen3.8-27b`) and Google Gemini (`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`), all bound to strict Pydantic schemas (`RouteDecision`, `AuditVerdict`, `VerifierResult`).
 
-5. **Multi-Layer Caching**
-   | Layer | Location | Mechanism & Invalidation |
-   | :--- | :--- | :--- |
-   | API Response Cache | [app/api.py](app/api.py) (`response_cache` table) | SHA-256 of normalized query, `invoice_id`, live SQL controls state, and `get_corpus_version()` (auto-invalidates on SQL or contract changes; bypass with `?bypass_cache=true`) |
-   | RAG Retrieval Cache | [app/rag_engine.py](app/rag_engine.py) (`_cached_search`) | Instance-scoped `lru_cache(maxsize=128)`; cleared via `reset_rag()` on contract upload |
-   | Dashboard Fetch Cache | [ui/dashboard.py](ui/dashboard.py) (`fetch_json`) | `@st.cache_data(ttl=15, show_spinner=False)` |
+---
 
-6. **Executive Dashboard ([ui/dashboard.py](ui/dashboard.py))**
-   - Dark-theme Streamlit + Plotly interface featuring 5 KPI cards, portfolio filtering (`PRJ-01: DAMAC Islands Tower B`, `PRJ-02: DAMAC Digital DC-04`), batch invoice audit runner, live `.pdf` contract uploader (`/api/upload-contract`), and 4 interactive charts:
-     1. **Project S-Curve** (Cumulative `PV` vs `EV` vs `AC`)
-     2. **SPI & CPI Health Tracker** (with `Target = 1.0` threshold)
-     3. **Billed vs. Verified Site Progress** (Claimed `%` vs SQL Verified `%`)
-     4. **Audit Exposure Breakdown by Verdict** (`ESCALATE`, `HOLD`, `APPROVE`, `INFO`)
+## Verified Benchmarks & Ablation Studies
+
+### 1. Retrieval Ablation Study (68-Chunk Mixed Corpus)
+
+Measured across synthetic FIDIC/MEP clauses (`Stage 1A`) and a real-world FIDIC Force Majeure legal PDF (`force_majeure_hs_2012.pdf`, `Stage 1B`):
+
+| Retrieval Strategy | Synthetic MRR | Real-PDF MRR | Avg Retrieval Latency |
+| :--- | :---: | :---: | :---: |
+| Linear Hybrid (`alpha=0.75`) | `1.000` | `0.667` | — |
+| RRF Only (`k=60`) | `1.000` | `0.667` | `133.7 ms / query` |
+| **RRF (`k=60`) + `bge-reranker-base`** | **`0.917`** | **`1.000` (+0.333)** | **`210.4 ms / query` (+76.7 ms)** |
+
+> **Engineering Takeaway:** Adding the cross-encoder promoted every overlapping real-world FIDIC PDF query to **Rank #1** (`0.667` → `1.000` MRR) for just `+76.7 ms` latency overhead (and `0 ms` on cache hits). The minor synthetic dip (`1.000` → `0.917`, one query shifting Rank #1 → #2) has zero impact on E2E accuracy since `top_k=6` chunks are passed to the auditor.
+
+---
+
+### 2. Automated Split E2E Benchmark (`evals/run_eval1.py`)
+
+Synthetic invoice audits and real-world PDF grounding are graded separately with zero threshold leakage in retrieval queries:
+
+| Evaluation Suite | Metric | Verified Score |
+| :--- | :--- | :---: |
+| **Stage 1A — Synthetic Hybrid RAG** | Recall@3 | **100.0%** (`6/6`) |
+| **Stage 1B — Real FIDIC PDF RAG** | Recall@3 / MRR (with reranker) | **100.0%** (`3/3`) / **1.000** |
+| **Stage 2A — Synthetic Invoice & Adversarial E2E (14 cases)** | Verdict Exact Match | **100.0%** (`14/14`) |
+| | AED at Risk Exact Match | **100.0%** (`14/14`) |
+| | Blind Anomaly Precision / Recall | **100.0% / 100.0%** (`TP=4, FP=0, FN=0`) |
+| | Citation Grounding | **100.0%** (`15/15`) |
+| | Out-of-Scope Hallucination Guard | **100.0%** (`1/1`) |
+| **Stage 2B — Real FIDIC PDF E2E (3 cases)** | PDF Document Cited | **100.0%** (`3/3`) |
+
+---
+
+### 3. 12× Scale Stress Test (823 Chunks — 274-Page World Bank + FIDIC PDF)
+
+To test retrieval stability at realistic enterprise scale, the full **274-page World Bank Standard Procurement Document for Works (July 2016)** (containing harmonized FIDIC General Conditions) was uploaded via the UI, scaling the index from 68 to **823 chunks**:
+
+| Stress Test Case | Scope / Difficulty | Result |
+| :--- | :--- | :---: |
+| Unbalanced / Front-Loaded Bids (ITB 38.1–38.2) | Needle-in-a-haystack (`20%` security cap, 3 actions) | **PASS** (Page 38) |
+| Debriefing & Standstill Period (ITB 46.1–46.3) | Multi-condition timeline (`3` / `5` Business Days, auto-extension) | **PASS** (Pages 40–41) |
+| Domestic Margin of Preference (Sec. III + ITB 33) | Cross-page synthesis (`7.5%` Group B + Page 36 footnote `>50%` / `≤10%`) | **PASS** (Pages 36 & 55) |
+| Engineer Oral Instructions (FIDIC GC 3.3) | Deep legal clause (`2` + `2` working days confirmation rule) | **PASS** (Page 156) |
+| Bank Loan Suspension (FIDIC GC 2.4) | Financial controls (`7`-day notice, `60`-day alternative funds proof) | **PASS** (Page 152) |
+| Performance Security Rules (FIDIC GC 4.2) | Numeric thresholds (`21`-day return, `>25%` price change trigger) | **PASS** (Page 159) |
+| BDS Placeholder Trap (ITB 18.1 / ITB 42) | Hallucination resistance on unfilled template blanks | **PASS** (Refused to fabricate) |
+| **`INV-409` Corpus Collision Check** | Invoice audit with 755+ competing real FIDIC clauses in index | **PASS** (`ESCALATE`, `AED 1,250,000`, `3/3` clauses) |
+
+---
+
+## Data Provenance (Honest Disclosure)
+
+* **Real-World Legal PDFs:** `force_majeure_hs_2012.pdf` (FIDIC Force Majeure analysis) and `SPDRequestforBidsWORKSwithoutprequalificationJuly2016.pdf` (World Bank IBRD/IDA Standard Procurement Document for Works, 274 pages).
+* **Simulated ERP / Project Controls Data:** `schedules.csv` (8 tasks across 2 fictional projects) and `invoices.csv` (6 contractor invoices `INV-401`–`INV-412`) are domain-modeled synthetic datasets generated by `data/seed_data.py`, alongside synthetic FIDIC/MEP rule clauses for deterministic audit testing.
 
 ---
 
@@ -75,116 +157,80 @@ flowchart LR
 
 ```text
 buildcontrol-ai/
-├── data/
-│   ├── raw/
-│   │   ├── contracts/          # FIDIC conditions, MEP/DC specs, and uploaded PDFs (.txt / .pdf)
-│   │   ├── schedules.csv       # Primavera P6-style tasks (PV, EV, AC, planned/actual %, QA flag)
-│   │   └── invoices.csv        # Contractor invoices (valid + planted anomalies)
-│   ├── storage/                # Runtime artifacts
-│   │   ├── buildcontrol.db     # SQLite: schedule_tasks, invoices, audit_traces, ingested_files, response_cache
-│   │   └── chroma_db/          # Persistent local ChromaDB vector store
-│   └── seed_data.py            # Generates synthetic FIDIC/MEP contracts (44 clauses), 8 tasks & 6 invoices
 ├── app/
-│   ├── config.py               # Paths, env settings, and Groq/Gemini failover LLM builders
-│   ├── schemas.py              # Pydantic schemas (ScheduleTask, InvoiceRecord, Citation, AuditVerdict, etc.)
-│   ├── ingest.py               # Incremental SHA-256 PDF/TXT chunking -> ChromaDB; validated CSVs -> SQLite
-│   ├── rag_engine.py           # HybridRAGEngine (ChromaDB + BM25 + instance lru_cache)
-│   ├── controls_engine.py      # Deterministic SQL + Pandas EVM KPIs, S-curve, and 5 invoice checks
-│   ├── graph/
-│   │   ├── state.py            # LangGraph TypedDict AgentState
-│   │   ├── prompts.py          # Supervisor, Auditor, and Red-Team Verifier prompts
-│   │   ├── nodes.py            # 5 graph nodes + targeted per-flag RAG query mapping
-│   │   └── workflow.py         # StateGraph edges, retry cap (max 1), recursion_limit=12
-│   └── api.py                  # FastAPI server + SQLite response cache + trace logging
-├── ui/
-│   └── dashboard.py            # Pure-black Streamlit + 4 Plotly charts + Audit/Q&A/Log tabs + PDF upload
+│   ├── api.py              # FastAPI endpoints (/api/audit, /api/query, /api/dashboard, /api/invoices, /api/upload-contract) + Layer 2 cache
+│   ├── config.py           # Paths, env config, and multi-provider structured LLM failover chain
+│   ├── controls_engine.py  # SQLite queries, EVM calculations, and deterministic 5-check invoice audit engine
+│   ├── ingest.py           # SHA-256 incremental PDF/TXT chunking and ChromaDB indexing
+│   ├── rag_engine.py       # Hybrid BM25 + Dense RRF (k=60) + BAAI/bge-reranker-base + Layer 3 lru_cache
+│   ├── schemas.py          # Pydantic models (AuditVerdict, Citation, RouteDecision, VerifierResult)
+│   └── graph/
+│       ├── nodes.py        # supervisor, controls_agent, contract_agent, auditor, verifier
+│       ├── prompts.py      # Isolated system prompts for Supervisor, Auditor, and Verifier
+│       ├── state.py        # TypedDict AgentState
+│       └── workflow.py     # Compiled LangGraph StateGraph
+├── data/
+│   ├── seed_data.py        # Generates simulated schedules, invoices, and base contract rules
+│   ├── raw/contracts/      # Place .txt and .pdf contract documents here
+│   └── storage/            # Auto-generated SQLite DB and ChromaDB persistent store (gitignored)
 ├── evals/
-│   ├── run_eval.py             # 7-case offline test runner (verdicts, AED exposure, P/R, citations)
-│   └── run_eval1.py            # Extended split benchmark (Stage 1A/1B retrieval + Stage 2A/2B E2E & OOS traps)
-├── requirements.txt            # Python 3.11+ dependencies
-└── Dockerfile                  # Single-container build & startup (FastAPI :8000 + Streamlit :8501)
+│   ├── run_eval.py         # 7-case baseline offline evaluation runner
+│   └── run_eval1.py        # Split automated benchmark (Synthetic RAG/E2E + Real-PDF RAG/E2E)
+├── ui/
+│   └── dashboard.py        # Streamlit interactive audit runner, Q&A, Plotly charts, and live PDF uploader
+├── Dockerfile              # Single-container FastAPI + Streamlit packaging
+└── requirements.txt
 ```
 
 ---
 
-## Quickstart (Local)
+## Quick Start
 
-### 1. Install Dependencies
-Requires **Python 3.11+**.
+### 1. Clone & Install Dependencies
 
 ```bash
+git clone https://github.com/harshitttiwari/buildcontrol-ai.git
+cd buildcontrol-ai
 python -m venv .venv
-# Linux/macOS: source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Windows: .venv\Scripts\activate | Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
 ### 2. Configure Environment (`.env`)
-Create a `.env` file in the project root with at least one LLM provider key:
+
+Create a `.env` file in the project root:
 
 ```env
-GROQ_API_KEY=your_groq_api_key
-GOOGLE_API_KEY=your_google_api_key
-
-# Optional overrides (defaults shown)
-LLM_PROVIDER=groq
+LLM_PROVIDER=groq                        # "groq" or "gemini" (sets primary provider)
+GROQ_API_KEY=gsk_your_groq_key
+GOOGLE_API_KEY=AIza_your_gemini_key
 GROQ_PRIMARY_MODEL=openai/gpt-oss-120b
 GROQ_FALLBACK_MODEL=openai/gpt-oss-20b
-GEMINI_MODEL=gemini-3.8-flash
-API_BASE_URL=http://127.0.0.1:8000
+GEMINI_MODEL=gemini-3.5-flash-lite
+ENABLE_RERANKER=true                     # Set "false" for pure RRF on low-RAM hosts
 ```
 
-### 3. Seed Data & Run Ingestion
+### 3. Seed Data & Build Hybrid Index
+
 ```bash
 python data/seed_data.py
 python -m app.ingest
 ```
 
-### 4. Start API & Dashboard
-```bash
-# Terminal 1: FastAPI backend
-uvicorn app.api:app --reload
+### 4. Run Backend & Dashboard
 
-# Terminal 2: Streamlit executive UI
+**Terminal 1 — FastAPI Server:**
+```bash
+uvicorn app.api:app --reload
+```
+
+**Terminal 2 — Streamlit UI:**
+```bash
 streamlit run ui/dashboard.py
 ```
-- FastAPI interactive docs: `http://127.0.0.1:8000/docs`
-- Streamlit dashboard: `http://127.0.0.1:8501`
 
----
+### 5. Run Automated Benchmarks
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/health` | Health status and active `corpus_version` hash |
-| `GET` | `/api/invoices` | Lists all contractor invoices from SQLite |
-| `GET` | `/api/dashboard` | Returns KPIs, S-curve, billed-vs-verified, audit exposure, and recent traces (optional `?project_id=PRJ-01\|PRJ-02`) |
-| `POST` | `/api/audit` | Runs LangGraph audit/Q&A (`{"query": "...", "invoice_id": "INV-409"}`) with response caching (`?bypass_cache=true` to force fresh execution) |
-| `POST` | `/api/query` | Alias for `POST /api/audit` |
-| `POST` | `/api/upload-contract` | Uploads a `.pdf` or `.txt` file to `data/raw/contracts/`, runs incremental ingestion, and resets the RAG cache |
-
----
-
-## Offline Evaluations
-
-Run the standard 7-case suite:
-```bash
-python -m evals.run_eval
-```
-
-Run the extended split benchmark (Stage 1A/1B pure retrieval `Recall@3`/`MRR` + Stage 2A/2B blind audits, adversarial sycophancy/missing-invoice traps, multi-hop RAG, out-of-scope hallucination guard, and optional `force_majeure_hs_2012.pdf` tests):
 ```bash
 python -m evals.run_eval1
-```
-
----
-
-## Docker
-
-Build and run both FastAPI (`8000`) and Streamlit (`8501`) in a single container (note: `Dockerfile` seeds data and runs ingestion at image build time):
-
-```bash
-docker build -t buildcontrol-ai .
-docker run --rm -p 8000:8000 -p 8501:8501 --env-file .env buildcontrol-ai
 ```

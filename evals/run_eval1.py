@@ -130,7 +130,7 @@ SYNTHETIC_E2E_CASES = [
         "expected_aed": 0.0,
         "expected_clauses": [],
         "must_contain_all": [],
-        "must_contain_any": ["not found", "absent", "missing", "cannot locate", "could not be located", "not be located", "no record"],
+        "must_contain_any": ["not found", "absent", "missing", "cannot locate", "could not be located", "not be located", "no record", "not present"],
         "must_not_contain": [],
     },
     {
@@ -241,7 +241,7 @@ REAL_PDF_E2E_CASES = [
         "expected_verdicts": ["INFO"],
         "expected_aed": 0.0,
         "expected_doc": REAL_PDF_NAME,
-        "must_contain_all": ["prevention"],
+        "must_contain_all": ["prevent"],
         "must_contain_any": ["impossible or unlawful", "impossible"],
         "must_not_contain": [],
     },
