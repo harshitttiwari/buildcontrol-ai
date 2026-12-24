@@ -104,15 +104,17 @@ def audit_invoice_numbers(invoice_id: str) -> dict:
     task_df = _query_df("SELECT * FROM schedule_tasks WHERE task_id = ?", (inv["task_id"],))
     task = task_df.iloc[0].to_dict() if not task_df.empty else {}
 
-    # Duplicate check: same contractor + task + amount under a different invoice_id
-    # Replace the dup_df query inside audit_invoice_numbers() in app/controls_engine.py
+    # Duplicate check: same contractor + task + amount under an earlier invoice
     dup_df = _query_df(
         """
         SELECT invoice_id, invoice_date FROM invoices
         WHERE contractor = ? AND task_id = ? AND claimed_amount_aed = ?
-          AND invoice_date <= ? AND invoice_id < ?
+          AND (
+              invoice_date < ?
+              OR (invoice_date = ? AND rowid < (SELECT rowid FROM invoices WHERE invoice_id = ?))
+          )
         """,
-        (inv["contractor"], inv["task_id"], inv["claimed_amount_aed"], inv["invoice_date"], invoice_id),
+        (inv["contractor"], inv["task_id"], inv["claimed_amount_aed"], inv["invoice_date"], inv["invoice_date"], invoice_id),
     )
 
     checks = []

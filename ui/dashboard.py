@@ -113,6 +113,7 @@ if st.sidebar.button("Run Batch Audit (All 6 Invoices)"):
         )
         bar.progress(idx / len(invoices))
         time.sleep(1.0)
+    fetch_json.clear()
     st.sidebar.success("Batch audit complete.")
     st.rerun()
 
@@ -127,6 +128,7 @@ if uploaded_pdf and st.sidebar.button("Ingest PDF into RAG"):
         )
         r.raise_for_status()
         res = r.json()
+    fetch_json.clear()
     st.sidebar.success(f"Indexed {res['filename']} ({res['total_chunks_indexed']} total chunks).")
 
 # --- Header & Executive KPIs ---
@@ -232,6 +234,7 @@ with tab_audit:
     if st.button("Run Multi-Agent Audit"):
         with st.spinner("Running Supervisor -> Controls SQL -> Hybrid RAG -> Auditor -> Verifier..."):
             res = post_audit(custom_note, chosen_id)
+        fetch_json.clear()
         v = res["verdict"]
 
         st.markdown(

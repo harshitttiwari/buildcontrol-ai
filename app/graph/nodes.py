@@ -1,5 +1,6 @@
 import json
 import re
+import threading
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -11,18 +12,21 @@ from app.rag_engine import HybridRAGEngine
 from app.schemas import AuditVerdict, RouteDecision, VerifierResult
 
 _rag_engine: HybridRAGEngine | None = None
+_rag_lock = threading.Lock()
 
 
 def _get_rag() -> HybridRAGEngine:
     global _rag_engine
-    if _rag_engine is None:
-        _rag_engine = HybridRAGEngine()
-    return _rag_engine
+    with _rag_lock:
+        if _rag_engine is None:
+            _rag_engine = HybridRAGEngine()
+        return _rag_engine
 
 
 def reset_rag() -> None:
     global _rag_engine
-    _rag_engine = None
+    with _rag_lock:
+        _rag_engine = None
 
 
 def supervisor_node(state: AgentState) -> dict:

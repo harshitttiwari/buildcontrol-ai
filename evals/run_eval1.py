@@ -315,7 +315,7 @@ def _evaluate_case(case: dict) -> dict:
     got_v = verdict.get("verdict", "UNKNOWN")
     got_aed = float(verdict.get("aed_at_risk", 0.0))
     summary = verdict.get("summary", "")
-    text_blob = (summary + " " + verdict.get("recommended_action", "")).lower()
+    text_blob = summary.lower()
 
     citations = verdict.get("citations", [])
     cited_ids = [c.get("clause_id", "").upper() for c in citations]

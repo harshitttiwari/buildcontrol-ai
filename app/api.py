@@ -83,8 +83,24 @@ def _save_cached_response(cache_key: str, response: dict) -> None:
         )
 
 
+def _ensure_traces_table(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS audit_traces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            invoice_id TEXT,
+            query TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            risk_level TEXT NOT NULL,
+            aed_at_risk REAL NOT NULL,
+            verdict_json TEXT NOT NULL
+        )
+    """)
+
+
 def _log_trace(query: str, verdict: dict) -> None:
     with sqlite3.connect(DB_PATH) as conn:
+        _ensure_traces_table(conn)
         conn.execute(
             """
             INSERT INTO audit_traces (timestamp, invoice_id, query, verdict, risk_level, aed_at_risk, verdict_json)
@@ -104,6 +120,7 @@ def _log_trace(query: str, verdict: dict) -> None:
 
 def _get_recent_traces(limit: int = 20) -> list[dict]:
     with sqlite3.connect(DB_PATH) as conn:
+        _ensure_traces_table(conn)
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT id, timestamp, invoice_id, query, verdict, risk_level, aed_at_risk FROM audit_traces ORDER BY id DESC LIMIT ?",
@@ -172,12 +189,12 @@ def api_query(req: AuditRequest, bypass_cache: bool = False):
 
 
 @app.post("/api/upload-contract")
-async def api_upload_contract(file: UploadFile = File(...)):
+def api_upload_contract(file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith((".pdf", ".txt")):
         raise HTTPException(status_code=400, detail="Only .pdf or .txt contract files are supported.")
     CONTRACTS_DIR.mkdir(parents=True, exist_ok=True)
     dest = CONTRACTS_DIR / Path(file.filename).name
-    dest.write_bytes(await file.read())
+    dest.write_bytes(file.file.read())
     total_chunks = ingest_contracts()
     reset_rag()
     return {
