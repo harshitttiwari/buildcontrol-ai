@@ -1,0 +1,103 @@
+[PAGE 1]
+CLAUSE 1.1 - Definitions and Contract Hierarchy
+In this Contract, the Accepted Contract Amount means the sum stated in the Letter of Acceptance. In the event of ambiguity between documents, the Contract Agreement takes priority over the Particular Conditions, General Conditions, and Technical Specifications.
+
+CLAUSE 3.1 - Engineer's Duties and Authority
+The Employer shall appoint the Engineer to administer the Contract and certify payments. The Engineer has no authority to amend the Contract Price or waive contractual time bars without prior written Employer approval.
+
+CLAUSE 4.1 - Contractor's General Obligations
+The Contractor shall design (to the extent specified), execute, and complete the Works in accordance with the Contract and remedy any defects. The Contractor is solely responsible for site safety, logistics, and subcontractor coordination.
+
+CLAUSE 4.2 - Performance Security
+Within 28 calendar days of receiving the Letter of Acceptance, the Contractor shall deliver an unconditional Performance Security bank guarantee equal to 10% of the Accepted Contract Amount, valid until the Performance Certificate is issued.
+
+[PAGE 2]
+CLAUSE 6.7 - Health, Safety and Environment (HSE)
+The Contractor shall maintain strict HSE compliance across all active zones in accordance with Dubai Municipality regulations. Repeated safety violations may result in immediate work stoppage at the Contractor's sole cost without time extension.
+
+CLAUSE 7.4 - Testing and Inspection of Materials
+The Contractor shall provide all apparatus, consumables, and qualified personnel necessary to carry out specified material tests. The Engineer shall be given at least 48 hours written notice before covering up any structural or MEP work.
+
+CLAUSE 8.3 - Baseline Programme and Updates
+The Contractor shall submit a resource-loaded Primavera P6 baseline programme within 28 days of the Commencement Date and issue monthly progress updates showing critical path float, Earned Value, and 3-week look-ahead schedules.
+
+CLAUSE 8.4 - Extension of Time for Completion
+The Contractor may be entitled to an Extension of Time (EoT) if completion is delayed by an Employer-instructed Variation, exceptionally adverse climatic conditions, or Employer-caused site access denial, strictly subject to timely Claim Notice compliance.
+
+[PAGE 3]
+CLAUSE 8.5 - Delays Caused by Authorities
+If the Contractor diligently followed procedures laid down by public utility authorities (such as DEWA or RTA) and those authorities unpredictably delay approvals, such delay shall be evaluated as a neutral time-only extension with no prolongation cost.
+
+CLAUSE 8.6 - Rate of Progress and Recovery Plan
+If actual site progress falls behind the baseline programme (SPI below 0.90) due to Contractor-attributable causes, the Engineer may instruct the Contractor to submit a revised recovery schedule and add shifts at the Contractor's own expense.
+
+CLAUSE 8.7 - Delay Damages (Liquidated Damages)
+If the Contractor fails to meet the Time for Completion, Delay Damages apply at 0.1% of the Accepted Contract Amount per day of unexcused delay, capped at a maximum of 10% of the Accepted Contract Amount.
+
+CLAUSE 8.8 - Suspension of Work
+The Engineer may at any time instruct the Contractor to suspend progress of part or all of the Works. During suspension, the Contractor shall protect, store, and secure the affected Works against deterioration or loss.
+
+[PAGE 4]
+CLAUSE 10.1 - Taking-Over of the Works
+The Works shall be taken over by the Employer when they have been completed in accordance with the Contract, passed all Tests on Completion, and a Taking-Over Certificate has been issued by the Engineer.
+
+CLAUSE 11.1 - Defects Notification Period (DNP)
+The Defects Notification Period shall run for 365 calendar days from the date of Taking-Over. The Contractor shall rectify any snagging items or latent workmanship defects notified by the Employer at no additional cost.
+
+CLAUSE 13.1 - Right to Vary
+Variations may be initiated by the Engineer at any time prior to issuing the Taking-Over Certificate, either by instruction or by requesting a Contractor proposal. The Contractor shall not make any permanent alteration without formal instruction.
+
+CLAUSE 13.2 - Value Engineering
+The Contractor may submit a written Value Engineering proposal that accelerates completion, reduces lifecycle cost, or improves efficiency. Any net cost savings approved by the Employer shall be shared 50/50 between Employer and Contractor.
+
+[PAGE 5]
+CLAUSE 13.3 - Variation Procedure
+No Variation Order or extra cost claim shall be paid unless the Contractor holds a prior written Variation Instruction signed by the Employer's Engineer. Unapproved variations submitted in an Interim Payment Certificate must be held or rejected.
+
+CLAUSE 13.5 - Provisional Sums
+Each Provisional Sum shall only be used, in whole or in part, in accordance with the Engineer's written instructions. The Contract Price shall be adjusted accordingly based on verified supplier quotations plus agreed overhead markup.
+
+CLAUSE 13.7 - Adjustments for Changes in Legislation
+The Contract Price shall be adjusted to take account of any increase or decrease in cost resulting from a change in statutory taxes or customs duties enacted after the Base Date that directly affects Contractor performance.
+
+CLAUSE 14.1 - The Contract Price
+Unless otherwise stated in the Particular Conditions, the Contract Price is a Lump Sum subject to adjustments strictly in accordance with approved Variations and statutory adjustments under the Contract.
+
+[PAGE 6]
+CLAUSE 14.2 - Advance Payment
+The Employer may issue an interest-free Advance Payment of 10% of the Accepted Contract Amount against an Advance Payment Guarantee. Repayment shall be deducted at 15% from each Interim Payment Certificate until fully amortized.
+
+CLAUSE 14.3 - Application for Interim Payment Certificates
+Contractor billing must strictly reflect verified physical site progress logged in Project Controls. Any invoice claiming more than 5% above verified site completion percentage constitutes overbilling and must be escalated for audit. Duplicate invoices for the same work package and amount are strictly prohibited.
+
+CLAUSE 14.4 - Schedule of Payments
+Where the Contract includes a milestone Schedule of Payments, installment values shall be revised by the Engineer if actual physical progress is demonstrably less than that on which the payment schedule was originally based.
+
+CLAUSE 14.5 - Plant and Materials Intended for the Works
+Payment for unfixed Plant and Materials delivered to site (Materials on Site) shall not exceed 70% of the invoiced ex-works value and requires proof of ownership transfer, clean warehousing, and comprehensive insurance.
+
+[PAGE 7]
+CLAUSE 14.6 - Issue of Interim Payment Certificates
+Within 28 calendar days after receiving a compliant Statement and supporting documentation, the Engineer shall issue an Interim Payment Certificate stating the amount fairly determined to be due, with itemized deductions for non-conforming work.
+
+CLAUSE 14.7 - Retention and Payment Window
+Employer shall retain 10% of each certified payment up to a limit of 5% of the Contract Price. Certified undisputed amounts shall be paid within 56 calendar days of Engineer certification.
+
+CLAUSE 14.8 - Delayed Payment Financing Charges
+If the Employer fails to pay a certified undisputed amount within the contractual payment window, the Contractor may notify the Employer in writing to reconcile administrative bank transfer delays before seeking financing adjustments.
+
+CLAUSE 14.9 - Release of Retention Money
+The first half (50%) of Retention Money shall be certified for release upon issuance of the Taking-Over Certificate. The remaining 50% shall be released upon expiry of the Defects Notification Period once all snagging defects are closed.
+
+[PAGE 8]
+CLAUSE 20.1 - Contractor and Employer Claims
+Either Party may submit a formal claim for additional payment, reduction in Contract Price, or adjustment to the Time for Completion strictly in accordance with the procedural notice and substantiation requirements of Clause 20.
+
+CLAUSE 20.2.1 - Notice of Claim (28-Day Time Bar)
+If the Contractor claims an Extension of Time (EoT) or additional payment due to supply-chain or equipment delays, the Contractor MUST submit a formal Notice of Claim within 28 calendar days after becoming aware of the event. If notice is submitted after 28 days, the claim is strictly time-barred and the Employer is discharged from all liability.
+
+CLAUSE 20.2.2 - Engineer's Initial Response on Time Bar
+If the Engineer considers that the claiming Party failed to submit Notice within the mandatory 28-day window, the Engineer shall issue a written preliminary notice within 14 days stating that the Notice of Claim is invalid.
+
+CLAUSE 20.2.4 - Fully Detailed Claim Submission
+Within 42 calendar days after becoming aware of a timely noticed claim event, the Contractor shall submit a Fully Detailed Claim including contractual basis, contemporary site records, and quantum calculations.

@@ -1,0 +1,15 @@
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+pandas>=2.2.0
+chromadb>=0.6.0
+rank-bm25>=0.2.2
+pypdf>=5.0.0
+langgraph>=0.2.60
+langchain-core>=0.3.20
+langchain-groq>=0.2.1
+langchain-google-genai>=2.0.5
+streamlit>=1.40.0
+plotly>=5.24.0
+requests>=2.32.0

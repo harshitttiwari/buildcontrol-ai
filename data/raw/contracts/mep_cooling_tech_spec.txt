@@ -1,0 +1,38 @@
+[PAGE 1]
+CLAUSE SPEC-MEP-01 - General MEP Coordination and Shop Drawings
+All Mechanical, Electrical, and Plumbing (MEP) systems shall be coordinated prior to fabrication to eliminate structural clashes. Shop drawings must receive Code A or Code B approval from the Engineer before site installation begins.
+
+CLAUSE SPEC-MEP-02 - BIM Execution and LOD 400 Standard
+Contractors executing high-rise tower and data center MEP packages shall maintain federated Building Information Models at Level of Development (LOD) 400 and update as-built models monthly prior to progress certification.
+
+CLAUSE SPEC-MEP-03 - Factory Acceptance Testing (FAT)
+Major long-lead electrical and cooling assets—including medium-voltage switchgear, chillers, generators, and Coolant Distribution Units (CDUs)—must pass witnessed Factory Acceptance Testing prior to overseas shipment.
+
+CLAUSE SPEC-MEP-04 - QA and Commissioning Sign-Off Gate
+For all MEP, Switchgear, and Data Center Liquid-Cooling packages, billing beyond 70% completion requires a documented QA/QC pressure test and commissioning sign-off logged in Project Controls. Invoices above 70% without QA sign-off must be placed on HOLD until verification is completed.
+
+[PAGE 2]
+CLAUSE SPEC-MEP-05 - Switchgear Insulation and Protection Testing
+All MV and LV switchgear assemblies shall undergo insulation resistance (Megger) testing, primary injection relay calibration, and thermographic scanning after energization, with signed test logs uploaded to Project Controls.
+
+CLAUSE SPEC-MEP-06 - Building Management System (BMS) Integration
+All HVAC, power metering, leak detection, and fire-life-safety controllers shall expose BACnet/IP or Modbus TCP telemetry points to the central BMS and pass 100% point-to-point verification prior to handover.
+
+CLAUSE SPEC-DC-01 - Data Center Tier Redundancy Architecture
+All mission-critical AI Data Center power and cooling distribution topologies shall meet N+1 or 2N concurrent maintainability standards so any single component can be serviced without interrupting live IT rack load.
+
+CLAUSE SPEC-DC-04 - Uninterruptible Power Supply (UPS) Autonomy
+Static UPS systems serving AI accelerator halls shall provide a minimum of 10 minutes of full-load battery autonomy at design power factor to bridge utility failure until standby diesel generators synchronize.
+
+[PAGE 3]
+CLAUSE SPEC-DC-07 - Secondary Coolant Water Chemistry
+Water-glycol mixtures circulating in direct-to-chip liquid cooling loops shall be pre-treated with corrosion inhibitors and biocides, filtered to 25 microns, and lab-certified for conductivity before charging manifolds.
+
+CLAUSE SPEC-DC-08 - Pipework Flushing and Chemical Cleaning
+Prior to connecting sensitive Coolant Distribution Units (CDUs), all stainless-steel chilled-water risers and branch loops shall undergo high-velocity flushing at 1.5 m/s until turbidity readings remain below 5 NTU for three consecutive samples.
+
+CLAUSE SPEC-DC-09 - Liquid Cooling Redundancy Standard
+All AI Data Center chilled-water and direct-to-chip liquid cooling manifolds must pass 24-hour hydrostatic testing at 1.5x operating pressure prior to milestone certification.
+
+CLAUSE SPEC-DC-10 - Level 5 Integrated Systems Testing (IST)
+Prior to Data Center Ready-For-Service (RFS) handover, the facility shall complete Level 5 Integrated Systems Testing using resistive load banks simulating 100% design IT thermal load under simulated utility blackout scenarios.

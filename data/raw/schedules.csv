@@ -1,0 +1,9 @@
+task_id,project_id,project_name,work_package,report_month,planned_value_aed,earned_value_aed,actual_cost_aed,planned_pct,actual_pct,baseline_end_date,forecast_end_date,qa_signed_off
+T-101,PRJ-01,DAMAC Islands Tower B,Piling & Substructure,2026-01,4000000,4000000,3950000,100,100,2026-01-30,2026-01-28,1
+T-102,PRJ-01,DAMAC Islands Tower B,Core & Shell Floors 1-20,2026-02,5500000,5200000,5400000,100,95,2026-02-28,2026-03-10,1
+T-103,PRJ-01,DAMAC Islands Tower B,Facade Glazing,2026-03,4500000,3600000,4100000,90,75,2026-03-31,2026-04-20,0
+T-104,PRJ-01,DAMAC Islands Tower B,Tower B MEP & Switchgear,2026-04,5000000,3000000,3800000,85,60,2026-04-30,2026-06-05,0
+T-201,PRJ-02,DAMAC Digital DC-04,Civil & Raised Floor,2026-01,6000000,6000000,5900000,100,100,2026-01-31,2026-01-30,1
+T-202,PRJ-02,DAMAC Digital DC-04,HV Substation & UPS,2026-02,7500000,7200000,7100000,100,96,2026-02-28,2026-03-04,1
+T-203,PRJ-02,DAMAC Digital DC-04,White Space Fit-Out,2026-03,4000000,3800000,3850000,95,90,2026-03-31,2026-04-05,1
+T-204,PRJ-02,DAMAC Digital DC-04,Liquid Cooling Manifolds,2026-04,6500000,3575000,4200000,80,55,2026-04-30,2026-05-28,0

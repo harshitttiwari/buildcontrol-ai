@@ -1,0 +1,7 @@
+invoice_id,project_id,task_id,contractor,invoice_date,claimed_pct,claimed_amount_aed,variation_amount_aed,variation_approved,eot_days_claimed,notice_delay_days,claim_notes
+INV-401,PRJ-01,T-101,Al-Futtaim Contracting,2026-02-02,100,4000000,0,1,0,0,Final piling milestone verified.
+INV-402,PRJ-02,T-201,Gulf Infra Tech,2026-02-05,100,6000000,0,1,0,0,Civil foundation completed on schedule.
+INV-409,PRJ-01,T-104,Emirates MEP Solutions,2026-04-28,85,4250000,0,1,30,45,Claiming 85% MEP completion and 30-day EoT for switchgear delay; formal notice sent 45 days after delay.
+INV-410,PRJ-01,T-101,Al-Futtaim Contracting,2026-02-15,100,4000000,0,1,0,0,Resubmitted milestone billing for piling package.
+INV-411,PRJ-02,T-204,CoolCore Systems LLC,2026-04-29,75,4875000,650000,0,0,0,Includes AED 650k manifold redesign variation awaiting Engineer signature.
+INV-412,PRJ-01,T-103,Skyline Facades,2026-04-02,75,3375000,0,1,0,0,Facade glazing 75% installed; water-tightness QA sign-off pending.
