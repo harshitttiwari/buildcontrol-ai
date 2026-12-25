@@ -138,6 +138,11 @@ def auditor_node(state: AgentState) -> dict:
         verdict.invoice_id = state["invoice_id"]
     if controls.get("found"):
         verdict.aed_at_risk = float(controls.get("calculated_aed_at_risk", 0.0))
+    elif controls.get("found") is False:
+        # Never allow unverified prompt amounts or APPROVE/ESCALATE verdicts for missing ERP records
+        verdict.aed_at_risk = 0.0
+        if verdict.verdict not in {"INFO", "HOLD"}:
+            verdict.verdict = "HOLD"
 
     return {
         "draft_verdict": verdict.model_dump(),
